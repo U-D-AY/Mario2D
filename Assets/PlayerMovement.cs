@@ -1,10 +1,10 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement; // Added for reloading scene on pit fall
 using UnityEngine.Scripting.APIUpdating; // 1. Import the New Input System namespace
 
 public class PlayerMovement : MonoBehaviour
 {
-
     private Rigidbody2D rb;
     private SpriteRenderer sr;
     private Animator anim;
@@ -16,12 +16,19 @@ public class PlayerMovement : MonoBehaviour
 
     void OnCollisionEnter2D(Collision2D collision)
     {
-        isGrounded = true; // Player touched the ground 🟢
+        // Only set grounded if touching a platform tagged "Ground"
+        if (collision.gameObject.CompareTag("Ground"))
+        {
+            isGrounded = true;
+        }
     }
 
     void OnCollisionExit2D(Collision2D collision)
     {
-        isGrounded = false; // Player left the ground 🔴
+        if (collision.gameObject.CompareTag("Ground"))
+        {
+            isGrounded = false;
+        }
     }
 
     void OnMove(InputValue value)
@@ -57,7 +64,15 @@ public class PlayerMovement : MonoBehaviour
         // Preserve vertical physics speed while setting horizontal speed
         rb.linearVelocity = new Vector2(moveInput * moveSpeed, rb.linearVelocity.y);
         anim.SetBool("isMoving", moveInput != 0);
-        anim.SetBool("isJumping", !isGrounded);
+
+        // Only show jump pose if moving UP; falls back to idle/walk pose when falling
+        bool isJumpingUp = !isGrounded && rb.linearVelocity.y > 0.1f;
+        anim.SetBool("isJumping", isJumpingUp); // Fixed: Now using isJumpingUp instead of !isGrounded
+
+        // Respawn if player falls into the pit below Y = -10
+        if (transform.position.y < -10f)
+        {
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
     }
-    
 }
